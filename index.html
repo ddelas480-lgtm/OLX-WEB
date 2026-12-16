@@ -1,0 +1,1404 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#6E0AD6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>VendeJá Mobile - Classificados</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            purple: '#6E0AD6',
+                            purpleDark: '#5305A6',
+                            purpleLight: '#F3E8FF',
+                            orange: '#F28000',
+                            orangeDark: '#D67100',
+                            green: '#00A859',
+                            bg: '#F4F4F6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Otimizações nativas para Mobile */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            overscroll-behavior-y: none;
+            background-color: #E5E7EB;
+        }
+
+        /* Áreas seguras para smartphones modernos (notch / barra home) */
+        .pt-safe {
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+        }
+        .pb-safe {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+        .mb-nav-safe {
+            margin-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+        }
+
+        /* Ocultar barras de rolagem mantendo o scroll fluido */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animações suaves de transição de telas */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-900 antialiased flex justify-center min-h-screen">
+
+    <!-- Container Mobile Centralizado (Ocupa 100% no celular e simula app no desktop) -->
+    <div id="appShell" class="w-full max-w-md bg-[#F4F4F6] min-h-screen relative flex flex-col shadow-2xl overflow-x-hidden">
+
+        <!-- ==================== ABA 1: INÍCIO (FEED PRINCIPAL) ==================== -->
+        <div id="view-home" class="tab-view flex-1 flex flex-col pb-24">
+            
+            <!-- Cabeçalho Mobile Compacto -->
+            <header class="bg-[#6E0AD6] text-white px-4 pt-safe pb-4 rounded-b-3xl shadow-md sticky top-0 z-30">
+                <!-- Linha Superior: Logo + Localização + Favoritos -->
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="bg-white/15 p-1.5 rounded-xl">
+                            <span class="font-black text-lg tracking-tighter">
+                                <span class="text-white">V</span><span class="text-[#F28000]">J</span>
+                            </span>
+                        </div>
+                        <!-- Seletor de Cidade -->
+                        <div class="relative flex items-center bg-white/15 active:bg-white/25 rounded-full px-3 py-1.5 transition">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#F28000] mr-1.5 shrink-0"></i>
+                            <select 
+                                id="citySelector" 
+                                onchange="handleCityChange()" 
+                                class="bg-transparent text-white text-xs font-semibold pr-4 focus:outline-none appearance-none cursor-pointer"
+                            >
+                                <option value="Santarém - PA" class="text-gray-900" selected>Santarém - PA</option>
+                                <option value="Belém - PA" class="text-gray-900">Belém - PA</option>
+                                <option value="Manaus - AM" class="text-gray-900">Manaus - AM</option>
+                                <option value="São Paulo - SP" class="text-gray-900">São Paulo - SP</option>
+                                <option value="Rio de Janeiro - RJ" class="text-gray-900">Rio de Janeiro - RJ</option>
+                                <option value="Todas" class="text-gray-900">Todo o Brasil</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-white/80 pointer-events-none -ml-3"></i>
+                        </div>
+                    </div>
+
+                    <!-- Atalho Favoritos -->
+                    <button onclick="switchTab('profile', 'favorites')" class="relative p-2 bg-white/15 active:bg-white/25 rounded-full transition">
+                        <i data-lucide="heart" class="w-5 h-5 text-white"></i>
+                        <span id="headerFavCount" class="hidden absolute -top-1 -right-1 bg-[#F28000] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow">0</span>
+                    </button>
+                </div>
+
+                <!-- Barra de Busca Rápida (Abre aba Buscar) -->
+                <button 
+                    onclick="switchTab('search')" 
+                    class="w-full bg-white text-gray-500 rounded-2xl px-3.5 py-2.5 flex items-center justify-between shadow-sm active:scale-[0.99] transition text-left"
+                >
+                    <div class="flex items-center gap-2.5 overflow-hidden">
+                        <i data-lucide="search" class="w-4 h-4 text-[#6E0AD6] shrink-0"></i>
+                        <span id="homeSearchPlaceholder" class="text-xs sm:text-sm truncate">Buscar em Santarém - PA...</span>
+                    </div>
+                    <span class="bg-purple-50 text-[#6E0AD6] text-[10px] font-bold px-2 py-0.5 rounded-lg shrink-0">Filtros</span>
+                </button>
+            </header>
+
+            <!-- Carrossel Horizontal de Categorias com Ícones -->
+            <section class="pt-4 pb-2">
+                <div id="homeCategoriesCarousel" class="flex items-center gap-3 overflow-x-auto px-4 no-scrollbar">
+                    <!-- Renderizado via JS -->
+                </div>
+            </section>
+
+            <!-- Banner Destaque Mobile -->
+            <section class="px-4 my-2">
+                <div class="bg-gradient-to-r from-[#F28000] to-[#FF9900] rounded-2xl p-3.5 text-white shadow-sm flex items-center justify-between gap-3">
+                    <div class="flex-1">
+                        <span class="bg-white/20 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Desapega rápido</span>
+                        <h2 class="text-sm font-extrabold mt-1 leading-tight">Venda o que não usa mais pelo celular!</h2>
+                        <p class="text-[11px] text-orange-50 mt-0.5">Anúncio grátis e sem taxas.</p>
+                    </div>
+                    <button onclick="switchTab('publish')" class="bg-white text-[#F28000] font-extrabold text-xs px-3.5 py-2 rounded-xl shadow active:scale-95 transition shrink-0">
+                        Anunciar
+                    </button>
+                </div>
+            </section>
+
+            <!-- Cabeçalho da Grade de Anúncios -->
+            <section class="px-4 pt-2 pb-2 flex items-center justify-between">
+                <div>
+                    <h3 id="homeFeedTitle" class="text-base font-extrabold text-gray-900">Recentes perto de você</h3>
+                    <p id="homeFeedSubtitle" class="text-[11px] text-gray-500">Mostrando ofertas em Santarém - PA</p>
+                </div>
+                <button onclick="resetHomeCategory()" id="clearCatBtn" class="hidden text-xs font-bold text-[#6E0AD6] bg-purple-100 px-2.5 py-1 rounded-full">
+                    Ver todos
+                </button>
+            </section>
+
+            <!-- Feed em Grade de 2 Colunas Otimizada para Toque -->
+            <section class="px-3.5">
+                <div id="homeAdsGrid" class="grid grid-cols-2 gap-2.5">
+                    <!-- Cards gerados via JS -->
+                </div>
+
+                <!-- Estado Vazio -->
+                <div id="homeEmptyState" class="hidden bg-white rounded-2xl p-8 text-center my-4 border border-gray-200">
+                    <div class="w-12 h-12 bg-purple-50 text-[#6E0AD6] rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="package-search" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-bold text-gray-800">Nenhum anúncio nesta região</p>
+                    <p class="text-xs text-gray-500 mt-1 mb-4">Experimente mudar para "Todo o Brasil" ou publicar o primeiro item!</p>
+                    <button onclick="setCityToAll()" class="bg-[#6E0AD6] text-white text-xs font-bold px-4 py-2 rounded-full">
+                        Ver anúncios de todo o Brasil
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== ABA 2: BUSCAR E FILTRAR ==================== -->
+        <div id="view-search" class="tab-view hidden flex-1 flex-col pb-24">
+            <header class="bg-white px-4 pt-safe pb-3 border-b border-gray-200 sticky top-0 z-30">
+                <div class="flex items-center gap-2 mb-3">
+                    <button onclick="switchTab('home')" class="p-2 -ml-2 text-gray-600 active:bg-gray-100 rounded-full">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <div class="flex-1 flex items-center bg-gray-100 rounded-2xl px-3 py-2 focus-within:ring-2 focus-within:ring-[#6E0AD6] focus-within:bg-white transition">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400 mr-2 shrink-0"></i>
+                        <input 
+                            type="search" 
+                            id="searchTabInput" 
+                            placeholder="O que você está procurando?" 
+                            class="w-full bg-transparent text-sm text-gray-800 focus:outline-none"
+                            oninput="renderSearchResults()"
+                        >
+                        <button id="searchClearBtn" onclick="clearSearchInput()" class="hidden text-gray-400 p-0.5">
+                            <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtros Rápidos Horizontais -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <select id="searchCategoryFilter" onchange="renderSearchResults()" class="bg-purple-50 text-[#6E0AD6] text-xs font-bold px-3 py-1.5 rounded-full border border-purple-200 focus:outline-none">
+                        <option value="Todos">Todas Categorias</option>
+                        <option value="Celulares">Celulares</option>
+                        <option value="Carros">Carros</option>
+                        <option value="Imóveis">Imóveis</option>
+                        <option value="Eletrônicos">Eletrônicos</option>
+                        <option value="Móveis">Móveis</option>
+                        <option value="Moda">Moda</option>
+                    </select>
+
+                    <select id="searchSortFilter" onchange="renderSearchResults()" class="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 focus:outline-none">
+                        <option value="recent">Mais recentes</option>
+                        <option value="price-asc">Menor preço</option>
+                        <option value="price-desc">Maior preço</option>
+                    </select>
+
+                    <button onclick="toggleSearchOnlyLocal()" id="searchLocalToggle" class="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 whitespace-nowrap transition">
+                        Apenas minha cidade
+                    </button>
+                </div>
+            </header>
+
+            <!-- Resultados da Busca -->
+            <div class="px-4 py-3 flex-1">
+                <p id="searchResultsCounter" class="text-xs font-semibold text-gray-500 mb-3">0 resultados</p>
+                <div id="searchResultsGrid" class="grid grid-cols-2 gap-2.5">
+                    <!-- Cards via JS -->
+                </div>
+                <div id="searchEmptyState" class="hidden text-center py-12">
+                    <i data-lucide="search-x" class="w-10 h-10 text-gray-300 mx-auto mb-2"></i>
+                    <p class="text-sm font-bold text-gray-700">Nada encontrado</p>
+                    <p class="text-xs text-gray-400 mt-1">Tente buscar palavras mais simples.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ABA 3: ANUNCIAR [+] ==================== -->
+        <div id="view-publish" class="tab-view hidden flex-1 flex-col pb-24 bg-white">
+            <header class="bg-[#6E0AD6] text-white px-4 pt-safe pb-4 flex items-center justify-between sticky top-0 z-30">
+                <div class="flex items-center gap-2">
+                    <button onclick="switchTab('home')" class="p-1.5 -ml-1.5 rounded-full active:bg-white/20">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                    <h1 class="text-base font-extrabold">Criar Novo Anúncio</h1>
+                </div>
+                <span class="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full font-semibold">Grátis</span>
+            </header>
+
+            <form id="mobilePublishForm" onsubmit="handlePublishSubmit(event)" class="p-4 space-y-4">
+                
+                <!-- Área de Foto com Preview (FileReader) -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Foto Principal *</label>
+                    <div class="relative w-full h-48 rounded-2xl border-2 border-dashed border-purple-300 bg-purple-50/40 overflow-hidden flex flex-col items-center justify-center">
+                        <img id="publishPhotoPreview" src="" alt="Preview" class="hidden w-full h-full object-cover">
+                        
+                        <div id="publishPhotoPlaceholder" class="text-center p-4">
+                            <div class="w-12 h-12 rounded-full bg-[#6E0AD6]/10 text-[#6E0AD6] flex items-center justify-center mx-auto mb-2">
+                                <i data-lucide="camera" class="w-6 h-6"></i>
+                            </div>
+                            <p class="text-xs font-bold text-[#6E0AD6]">Tirar foto ou escolher da galeria</p>
+                            <p class="text-[10px] text-gray-400 mt-0.5">Toque para adicionar imagem</p>
+                        </div>
+
+                        <input 
+                            type="file" 
+                            id="publishFileInput" 
+                            accept="image/*" 
+                            onchange="handleMobileImageSelect(event)"
+                            class="absolute inset-0 opacity-0 cursor-pointer"
+                        >
+                    </div>
+
+                    <!-- Fotos de Exemplo Rápido (Caso o usuário esteja testando sem foto) -->
+                    <div class="mt-2">
+                        <span class="text-[10px] text-gray-400 block mb-1.5">Ou selecione uma foto rápida para testar:</span>
+                        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                            <button type="button" onclick="useSamplePhoto('https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=600&q=80')" class="w-12 h-12 rounded-xl overflow-hidden border border-gray-200 shrink-0 active:scale-95">
+                                <img src="https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=150&q=60" class="w-full h-full object-cover">
+                            </button>
+                            <button type="button" onclick="useSamplePhoto('https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=600&q=80')" class="w-12 h-12 rounded-xl overflow-hidden border border-gray-200 shrink-0 active:scale-95">
+                                <img src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=150&q=60" class="w-full h-full object-cover">
+                            </button>
+                            <button type="button" onclick="useSamplePhoto('https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80')" class="w-12 h-12 rounded-xl overflow-hidden border border-gray-200 shrink-0 active:scale-95">
+                                <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=150&q=60" class="w-full h-full object-cover">
+                            </button>
+                            <button type="button" onclick="useSamplePhoto('https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80')" class="w-12 h-12 rounded-xl overflow-hidden border border-gray-200 shrink-0 active:scale-95">
+                                <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=150&q=60" class="w-full h-full object-cover">
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Título -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Título do Anúncio *</label>
+                    <input 
+                        type="text" 
+                        id="pubTitle" 
+                        required 
+                        maxlength="60"
+                        placeholder="Ex: Samsung Galaxy S24 256GB Novo" 
+                        class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:border-[#6E0AD6] focus:bg-white"
+                    >
+                </div>
+
+                <!-- Categoria e Preço -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Categoria *</label>
+                        <select id="pubCategory" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-3 text-sm focus:outline-none focus:border-[#6E0AD6]">
+                            <option value="Celulares">Celulares</option>
+                            <option value="Carros">Carros</option>
+                            <option value="Imóveis">Imóveis</option>
+                            <option value="Eletrônicos">Eletrônicos</option>
+                            <option value="Móveis">Móveis</option>
+                            <option value="Moda">Moda</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Preço (R$) *</label>
+                        <input 
+                            type="number" 
+                            id="pubPrice" 
+                            required 
+                            min="1" 
+                            step="any"
+                            placeholder="0,00" 
+                            class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-bold text-gray-900 focus:outline-none focus:border-[#6E0AD6] focus:bg-white"
+                        >
+                    </div>
+                </div>
+
+                <!-- Cidade -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Cidade / Região *</label>
+                    <select id="pubCity" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:border-[#6E0AD6]">
+                        <option value="Santarém - PA" selected>Santarém - PA</option>
+                        <option value="Belém - PA">Belém - PA</option>
+                        <option value="Manaus - AM">Manaus - AM</option>
+                        <option value="São Paulo - SP">São Paulo - SP</option>
+                        <option value="Rio de Janeiro - RJ">Rio de Janeiro - RJ</option>
+                    </select>
+                </div>
+
+                <!-- Descrição -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Descrição *</label>
+                    <textarea 
+                        id="pubDescription" 
+                        required 
+                        rows="3" 
+                        placeholder="Conte detalhes sobre o estado do produto, tempo de uso, se aceita troca..." 
+                        class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:border-[#6E0AD6] focus:bg-white"
+                    ></textarea>
+                </div>
+
+                <!-- Botão Publicar -->
+                <button 
+                    type="submit" 
+                    class="w-full bg-[#F28000] active:bg-[#D67100] text-white font-extrabold text-sm py-4 rounded-2xl shadow-lg transition flex items-center justify-center gap-2"
+                >
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span>Publicar Anúncio Agora</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- ==================== ABA 4: CHAT (CONVERSAS) ==================== -->
+        <div id="view-chat" class="tab-view hidden flex-1 flex-col pb-20 bg-white">
+            <header class="bg-[#6E0AD6] text-white px-4 pt-safe pb-4 sticky top-0 z-30">
+                <h1 class="text-lg font-extrabold">Mensagens</h1>
+                <p class="text-xs text-purple-200">Negocie diretamente com compradores e vendedores</p>
+            </header>
+
+            <div id="chatConversationsList" class="divide-y divide-gray-100 flex-1">
+                <!-- Lista de conversas via JS -->
+            </div>
+        </div>
+
+        <!-- ==================== ABA 5: PERFIL (MEUS ANÚNCIOS E FAVORITOS) ==================== -->
+        <div id="view-profile" class="tab-view hidden flex-1 flex-col pb-24">
+            <header class="bg-[#6E0AD6] text-white px-4 pt-safe pb-6 rounded-b-3xl shadow">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-14 h-14 rounded-full bg-white text-[#6E0AD6] font-black text-xl flex items-center justify-center shadow">
+                        VC
+                    </div>
+                    <div>
+                        <h1 class="text-base font-extrabold">Você (Conta Verificada)</h1>
+                        <p class="text-xs text-purple-200 flex items-center gap-1 mt-0.5">
+                            <i data-lucide="map-pin" class="w-3 h-3 text-[#F28000]"></i> Santarém - PA • Na VendeJá desde 2024
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Sub-abas do Perfil -->
+                <div class="grid grid-cols-2 gap-2 mt-5 bg-black/20 p-1 rounded-2xl">
+                    <button onclick="switchProfileSubTab('favorites')" id="profTabFav" class="py-2 rounded-xl text-xs font-bold bg-white text-[#6E0AD6] shadow transition">
+                        Favoritos (<span id="profFavCount">0</span>)
+                    </button>
+                    <button onclick="switchProfileSubTab('myads')" id="profTabMyAds" class="py-2 rounded-xl text-xs font-bold text-white/90 transition">
+                        Meus Anúncios (<span id="profMyAdsCount">0</span>)
+                    </button>
+                </div>
+            </header>
+
+            <div class="px-3.5 pt-4 flex-1">
+                <div id="profileGrid" class="grid grid-cols-2 gap-2.5">
+                    <!-- Itens via JS -->
+                </div>
+                <div id="profileEmptyState" class="hidden text-center py-12 bg-white rounded-2xl border border-gray-200 mt-2">
+                    <i data-lucide="inbox" class="w-10 h-10 text-gray-300 mx-auto mb-2"></i>
+                    <p id="profileEmptyText" class="text-sm font-bold text-gray-700">Nenhum item por aqui</p>
+                    <button onclick="switchTab('home')" class="mt-3 text-xs font-bold text-[#6E0AD6] bg-purple-50 px-4 py-2 rounded-full">
+                        Explorar ofertas
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== BARRA DE NAVEGAÇÃO INFERIOR FIXA ==================== -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-200 px-2 pt-1.5 pb-safe z-40 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+            <div class="grid grid-cols-5 items-end">
+                <!-- Início -->
+                <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1 text-[#6E0AD6]">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold mt-1">Início</span>
+                </button>
+
+                <!-- Buscar -->
+                <button onclick="switchTab('search')" id="nav-search" class="nav-btn flex flex-col items-center justify-center py-1 text-gray-400">
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-semibold mt-1">Buscar</span>
+                </button>
+
+                <!-- Anunciar [+] (Botão Central Elevado) -->
+                <button onclick="switchTab('publish')" id="nav-publish" class="nav-btn flex flex-col items-center justify-center -mt-5">
+                    <div class="w-12 h-12 rounded-full bg-[#F28000] text-white shadow-lg shadow-orange-500/30 flex items-center justify-center active:scale-90 transition border-4 border-white">
+                        <i data-lucide="plus" class="w-6 h-6 stroke-[2.8]"></i>
+                    </div>
+                    <span class="text-[10px] font-bold text-gray-700 mt-0.5">Anunciar</span>
+                </button>
+
+                <!-- Chat -->
+                <button onclick="switchTab('chat')" id="nav-chat" class="nav-btn relative flex flex-col items-center justify-center py-1 text-gray-400">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span id="navChatBadge" class="hidden absolute top-0.5 right-4 w-2 h-2 rounded-full bg-[#00A859]"></span>
+                    <span class="text-[10px] font-semibold mt-1">Chat</span>
+                </button>
+
+                <!-- Perfil -->
+                <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center justify-center py-1 text-gray-400">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-semibold mt-1">Perfil</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ==================== TELA CHEIA: DETALHES DO PRODUTO ==================== -->
+        <div id="productDetailScreen" class="hidden fixed inset-0 z-50 flex justify-center bg-black/50">
+            <div class="w-full max-w-md bg-white h-full flex flex-col animate-slide-up overflow-hidden">
+                
+                <!-- Barra Superior Transparente / Fixa -->
+                <div class="flex items-center justify-between px-4 pt-safe pb-2.5 bg-white border-b border-gray-100 shrink-0">
+                    <button onclick="closeProductDetail()" class="p-2 -ml-2 rounded-full active:bg-gray-100 text-gray-800">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <span id="detailHeaderCat" class="text-xs font-bold text-gray-500 uppercase tracking-wider">Categoria</span>
+                    <button onclick="toggleDetailFavorite()" id="detailFavBtn" class="p-2 -mr-2 rounded-full active:bg-gray-100 text-gray-700">
+                        <i data-lucide="heart" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Conteúdo Rolável -->
+                <div class="flex-1 overflow-y-auto pb-28">
+                    <!-- Imagem Principal -->
+                    <div class="relative w-full aspect-4/3 bg-gray-100">
+                        <img id="detailImage" src="" alt="Produto" class="w-full h-full object-cover">
+                        <span id="detailBadge" class="hidden absolute bottom-3 left-3 bg-[#00A859] text-white text-[11px] font-bold px-3 py-1 rounded-full shadow">
+                            Entrega Fácil
+                        </span>
+                    </div>
+
+                    <div class="p-4 space-y-4">
+                        <!-- Preço e Título -->
+                        <div>
+                            <p id="detailPrice" class="text-2xl font-black text-gray-900">R$ 0,00</p>
+                            <h1 id="detailTitle" class="text-base font-bold text-gray-800 mt-1 leading-snug">Título do Produto</h1>
+                            <p id="detailDate" class="text-xs text-gray-400 mt-1.5">Publicado hoje</p>
+                        </div>
+
+                        <!-- Oferta Rápida (Chips interativos) -->
+                        <div class="bg-purple-50/80 border border-purple-100 rounded-2xl p-3">
+                            <span class="text-[11px] font-bold text-[#6E0AD6] flex items-center gap-1 mb-2">
+                                <i data-lucide="zap" class="w-3.5 h-3.5 fill-[#F28000] text-[#F28000]"></i> Fazer oferta rápida no chat:
+                            </span>
+                            <div id="quickOfferChips" class="flex gap-2 overflow-x-auto no-scrollbar">
+                                <!-- Gerado via JS com valores calculados -->
+                            </div>
+                        </div>
+
+                        <!-- Descrição -->
+                        <div class="border-t border-gray-100 pt-3">
+                            <h2 class="text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-1.5">Descrição</h2>
+                            <p id="detailDescription" class="text-sm text-gray-700 leading-relaxed whitespace-pre-line">...</p>
+                        </div>
+
+                        <!-- Localização -->
+                        <div class="border-t border-gray-100 pt-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-purple-100 text-[#6E0AD6] flex items-center justify-center">
+                                    <i data-lucide="map-pin" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[11px] text-gray-400">Localização</p>
+                                    <p id="detailLocation" class="text-xs font-bold text-gray-800">Santarém - PA</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card do Vendedor -->
+                        <div class="border-t border-gray-100 pt-3">
+                            <h2 class="text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Vendedor</h2>
+                            <div class="bg-gray-50 rounded-2xl p-3.5 flex items-center justify-between border border-gray-200/70">
+                                <div class="flex items-center gap-3">
+                                    <div id="detailSellerAvatar" class="w-11 h-11 rounded-full bg-[#6E0AD6] text-white font-bold text-sm flex items-center justify-center">
+                                        LM
+                                    </div>
+                                    <div>
+                                        <p id="detailSellerName" class="text-sm font-bold text-gray-900">Nome do Vendedor</p>
+                                        <p id="detailSellerInfo" class="text-[11px] text-gray-500">Na VendeJá desde 2021</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 bg-white px-2.5 py-1 rounded-full border border-gray-200 text-xs font-bold text-amber-600">
+                                    <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                                    <span id="detailSellerRating">4.9</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra de Ação Fixa Inferior (Chat + Ligar) -->
+                <div class="bg-white border-t border-gray-200 px-4 pt-2.5 pb-safe flex items-center gap-2.5 shrink-0">
+                    <button onclick="openActiveChatFromDetail()" class="flex-1 bg-[#F28000] active:bg-[#D67100] text-white font-extrabold text-sm py-3.5 px-4 rounded-2xl shadow-md flex items-center justify-center gap-2 transition">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                        <span>Chat com Vendedor</span>
+                    </button>
+                    <button onclick="showSellerPhoneToast()" class="bg-purple-100 active:bg-purple-200 text-[#6E0AD6] p-3.5 rounded-2xl transition" title="Ver Telefone">
+                        <i data-lucide="phone" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TELA CHEIA: CONVERSA DE CHAT ATIVA ==================== -->
+        <div id="activeChatScreen" class="hidden fixed inset-0 z-50 flex justify-center bg-black/50">
+            <div class="w-full max-w-md bg-[#F4F4F6] h-full flex flex-col animate-slide-up">
+                
+                <!-- Header da Conversa -->
+                <div class="bg-[#6E0AD6] text-white px-3 pt-safe pb-3 flex items-center gap-2.5 shadow shrink-0">
+                    <button onclick="closeActiveChat()" class="p-2 rounded-full active:bg-white/20">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <div id="chatRoomAvatar" class="w-9 h-9 rounded-full bg-white/20 font-bold text-xs flex items-center justify-center shrink-0">
+                        LM
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h2 id="chatRoomSeller" class="text-sm font-bold truncate">Vendedor</h2>
+                        <p id="chatRoomStatus" class="text-[11px] text-green-300">Online agora</p>
+                    </div>
+                </div>
+
+                <!-- Mini Card do Produto no Topo do Chat -->
+                <div class="bg-white border-b border-gray-200 px-3.5 py-2 flex items-center gap-2.5 shrink-0">
+                    <img id="chatRoomProdImg" src="" class="w-10 h-10 rounded-lg object-cover bg-gray-100">
+                    <div class="flex-1 min-w-0">
+                        <p id="chatRoomProdTitle" class="text-xs font-semibold text-gray-800 truncate">Produto</p>
+                        <p id="chatRoomProdPrice" class="text-xs font-extrabold text-[#6E0AD6]">R$ 0,00</p>
+                    </div>
+                </div>
+
+                <!-- Mensagens -->
+                <div id="chatRoomMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5">
+                    <!-- Bolhas via JS -->
+                </div>
+
+                <!-- Perguntas Rápidas -->
+                <div class="bg-white border-t border-gray-100 px-3 py-2 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                    <button onclick="sendChatQuickText('Olá! Ainda está disponível?')" class="text-[11px] font-medium bg-gray-100 active:bg-purple-100 text-gray-700 px-3 py-1.5 rounded-full whitespace-nowrap">
+                        Ainda está disponível?
+                    </button>
+                    <button onclick="sendChatQuickText('Qual o menor valor no PIX?')" class="text-[11px] font-medium bg-gray-100 active:bg-purple-100 text-gray-700 px-3 py-1.5 rounded-full whitespace-nowrap">
+                        Menor valor no PIX?
+                    </button>
+                    <button onclick="sendChatQuickText('Onde podemos nos encontrar?')" class="text-[11px] font-medium bg-gray-100 active:bg-purple-100 text-gray-700 px-3 py-1.5 rounded-full whitespace-nowrap">
+                        Onde retirar?
+                    </button>
+                </div>
+
+                <!-- Input de Envio -->
+                <form onsubmit="submitChatMessage(event)" class="bg-white border-t border-gray-200 px-3 pt-2 pb-safe flex items-center gap-2 shrink-0">
+                    <input 
+                        type="text" 
+                        id="chatRoomInput" 
+                        placeholder="Escreva uma mensagem..." 
+                        class="flex-1 bg-gray-100 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#6E0AD6]"
+                    >
+                    <button type="submit" class="bg-[#6E0AD6] active:bg-[#5305A6] text-white p-2.5 rounded-full shadow">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== NOTIFICAÇÃO TOAST MOBILE ==================== -->
+        <div id="mobileToast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap animate-fade-in">
+            <i data-lucide="check-circle" class="w-4 h-4 text-[#00A859]"></i>
+            <span id="mobileToastText">Ação concluída</span>
+        </div>
+
+    </div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        // ==================== CATEGORIAS MOBILE ====================
+        const CATEGORIES = [
+            { id: 'Todos', label: 'Todos', icon: 'layout-grid' },
+            { id: 'Celulares', label: 'Celulares', icon: 'smartphone' },
+            { id: 'Carros', label: 'Carros', icon: 'car' },
+            { id: 'Imóveis', label: 'Imóveis', icon: 'home' },
+            { id: 'Eletrônicos', label: 'Eletrônicos', icon: 'laptop' },
+            { id: 'Móveis', label: 'Móveis', icon: 'sofa' },
+            { id: 'Moda', label: 'Moda', icon: 'shirt' }
+        ];
+
+        // ==================== DADOS INICIAIS ====================
+        const DEFAULT_ADS = [
+            {
+                id: 1,
+                title: "iPhone 15 Pro 256GB Titânio Natural",
+                price: 5490,
+                category: "Celulares",
+                city: "Santarém - PA",
+                date: "Hoje, 19:10",
+                timestamp: Date.now() - 1000 * 60 * 15,
+                image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=600&q=80",
+                easyDelivery: true,
+                isMine: false,
+                description: "Aparelho impecável, saúde da bateria 96%, caixa original, cabo USB-C e nota fiscal. Sem detalhes.",
+                seller: { name: "Lucas Mendes", since: "2020", rating: "4.9", phone: "(93) 99142-8831" }
+            },
+            {
+                id: 2,
+                title: "Honda Civic EXL 2.0 Flex Automático",
+                price: 118900,
+                category: "Carros",
+                city: "Santarém - PA",
+                date: "Hoje, 17:30",
+                timestamp: Date.now() - 1000 * 60 * 90,
+                image: "https://images.unsplash.com/photo-1606152421802-db97b9c7a11b?auto=format&fit=crop&w=600&q=80",
+                easyDelivery: false,
+                isMine: false,
+                description: "Único dono, todas as revisões na concessionária, bancos em couro, multimídia completa e 42 mil km.",
+                seller: { name: "Fernanda Oliveira", since: "2019", rating: "5.0", phone: "(93) 99122-4455" }
+            },
+            {
+                id: 3,
+                title: "PlayStation 5 Slim 1TB + 2 Controles",
+                price: 3350,
+                category: "Eletrônicos",
+                city: "Santarém - PA",
+                date: "Hoje, 15:05",
+                timestamp: Date.now() - 1000 * 60 * 210,
+                image: "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=600&q=80",
+                easyDelivery: true,
+                isMine: false,
+                description: "PS5 Slim com leitor de disco, 2 controles DualSense originais sem drift, na caixa com todos os cabos.",
+                seller: { name: "Gabriel Santos", since: "2021", rating: "4.8", phone: "(93) 99188-1122" }
+            },
+            {
+                id: 4,
+                title: "Apartamento 2 Quartos Varanda Gourmet",
+                price: 320000,
+                category: "Imóveis",
+                city: "Santarém - PA",
+                date: "Ontem, 20:15",
+                timestamp: Date.now() - 1000 * 60 * 60 * 20,
+                image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80",
+                easyDelivery: false,
+                isMine: false,
+                description: "Apartamento 68m² no bairro Santa Clara, 1 suíte, varanda gourmet, área de lazer completa e garagem coberta.",
+                seller: { name: "Ricardo Almeida", since: "2018", rating: "4.9", phone: "(93) 99234-5566" }
+            },
+            {
+                id: 5,
+                title: "Sofá Retrátil 3 Lugares Suede Cinza",
+                price: 1390,
+                category: "Móveis",
+                city: "Belém - PA",
+                date: "Ontem, 16:40",
+                timestamp: Date.now() - 1000 * 60 * 60 * 25,
+                image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80",
+                easyDelivery: false,
+                isMine: false,
+                description: "Sofá retrátil e reclinável 2,30m super confortável, molas ensacadas e recém higienizado.",
+                seller: { name: "Mariana Costa", since: "2022", rating: "4.8", phone: "(91) 99812-3344" }
+            },
+            {
+                id: 6,
+                title: "Jaqueta Couro Legítimo Preta Tam G",
+                price: 380,
+                category: "Moda",
+                city: "São Paulo - SP",
+                date: "2 dias atrás",
+                timestamp: Date.now() - 1000 * 60 * 60 * 48,
+                image: "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=600&q=80",
+                easyDelivery: true,
+                isMine: false,
+                description: "Jaqueta estilo biker em couro legítimo com forro térmico, usada pouquíssimas vezes.",
+                seller: { name: "Bruno Martins", since: "2021", rating: "4.9", phone: "(11) 98711-2233" }
+            }
+        ];
+
+        // ==================== ESTADO DO APLICATIVO ====================
+        let ads = [];
+        let favorites = [];
+        let currentCity = "Santarém - PA";
+        let selectedHomeCategory = "Todos";
+        let searchOnlyLocal = false;
+        let currentDetailAdId = null;
+        let profileSubTab = "favorites";
+        let selectedPublishPhoto = "";
+
+        // Sessões de Chat { adId: { ad, messages: [] } }
+        let chatThreads = {};
+        let activeChatId = null;
+
+        // ==================== INICIALIZAÇÃO ====================
+        document.addEventListener("DOMContentLoaded", () => {
+            loadState();
+            renderHomeCategories();
+            updateAllBadges();
+            renderHomeFeed();
+            renderChatThreadsList();
+            lucide.createIcons();
+        });
+
+        function loadState() {
+            try {
+                const storedAds = localStorage.getItem("vendeja_mobile_ads_v1");
+                const storedFavs = localStorage.getItem("vendeja_mobile_favs_v1");
+                ads = storedAds ? JSON.parse(storedAds) : [...DEFAULT_ADS];
+                if (!storedAds) saveAds();
+                favorites = storedFavs ? JSON.parse(storedFavs) : [1];
+            } catch (e) {
+                ads = [...DEFAULT_ADS];
+                favorites = [];
+            }
+        }
+
+        function saveAds() {
+            localStorage.setItem("vendeja_mobile_ads_v1", JSON.stringify(ads));
+        }
+
+        function saveFavorites() {
+            localStorage.setItem("vendeja_mobile_favs_v1", JSON.stringify(favorites));
+        }
+
+        // ==================== UTILITÁRIOS ====================
+        function formatPrice(val) {
+            return Number(val).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        }
+
+        function getInitials(name) {
+            return name.split(" ").slice(0, 2).map(n => n[0]).join("").toUpperCase();
+        }
+
+        function nowTime() {
+            return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("mobileToast");
+            document.getElementById("mobileToastText").textContent = msg;
+            toast.classList.remove("hidden");
+            lucide.createIcons();
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 2500);
+        }
+
+        // ==================== NAVEGAÇÃO INFERIOR (TABS) ====================
+        function switchTab(tabName, subOption = null) {
+            // Esconder todas as views
+            document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
+            document.getElementById(`view-${tabName}`).classList.remove("hidden");
+
+            // Atualizar ícones da barra inferior
+            document.querySelectorAll(".nav-btn").forEach(btn => {
+                btn.classList.remove("text-[#6E0AD6]");
+                btn.classList.add("text-gray-400");
+            });
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            if (activeNav && tabName !== "publish") {
+                activeNav.classList.remove("text-gray-400");
+                activeNav.classList.add("text-[#6E0AD6]");
+            }
+
+            // Ações específicas por aba
+            if (tabName === "home") {
+                renderHomeFeed();
+            } else if (tabName === "search") {
+                renderSearchResults();
+                setTimeout(() => document.getElementById("searchTabInput").focus(), 100);
+            } else if (tabName === "chat") {
+                renderChatThreadsList();
+            } else if (tabName === "profile") {
+                if (subOption) profileSubTab = subOption;
+                renderProfileView();
+            }
+
+            window.scrollTo(0, 0);
+            lucide.createIcons();
+        }
+
+        // ==================== ABA INÍCIO ====================
+        function handleCityChange() {
+            currentCity = document.getElementById("citySelector").value;
+            const placeholder = currentCity === "Todas" 
+                ? "Buscar em todo o Brasil..." 
+                : `Buscar em ${currentCity}...`;
+            document.getElementById("homeSearchPlaceholder").textContent = placeholder;
+            renderHomeFeed();
+        }
+
+        function setCityToAll() {
+            document.getElementById("citySelector").value = "Todas";
+            handleCityChange();
+        }
+
+        function renderHomeCategories() {
+            const container = document.getElementById("homeCategoriesCarousel");
+            container.innerHTML = CATEGORIES.map(cat => {
+                const active = selectedHomeCategory === cat.id;
+                return `
+                    <button 
+                        onclick="selectHomeCategory('${cat.id}')"
+                        class="flex flex-col items-center gap-1.5 shrink-0 w-16 active:scale-95 transition"
+                    >
+                        <div class="w-13 h-13 p-3.5 rounded-2xl flex items-center justify-center shadow-2xs transition ${
+                            active 
+                            ? "bg-[#6E0AD6] text-white shadow-purple-300" 
+                            : "bg-white text-[#6E0AD6] border border-gray-200/80"
+                        }">
+                            <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold truncate w-full text-center ${
+                            active ? "text-[#6E0AD6] font-bold" : "text-gray-600"
+                        }">${cat.label}</span>
+                    </button>
+                `;
+            }).join("");
+            lucide.createIcons();
+        }
+
+        function selectHomeCategory(catId) {
+            selectedHomeCategory = catId;
+            renderHomeCategories();
+            renderHomeFeed();
+        }
+
+        function resetHomeCategory() {
+            selectedHomeCategory = "Todos";
+            renderHomeCategories();
+            renderHomeFeed();
+        }
+
+        function renderHomeFeed() {
+            const grid = document.getElementById("homeAdsGrid");
+            const empty = document.getElementById("homeEmptyState");
+            const clearCatBtn = document.getElementById("clearCatBtn");
+
+            clearCatBtn.classList.toggle("hidden", selectedHomeCategory === "Todos");
+
+            let filtered = ads.filter(ad => {
+                const matchCity = currentCity === "Todas" || ad.city === currentCity;
+                const matchCat = selectedHomeCategory === "Todos" || ad.category === selectedHomeCategory;
+                return matchCity && matchCat;
+            });
+
+            filtered.sort((a, b) => b.timestamp - a.timestamp);
+
+            document.getElementById("homeFeedTitle").textContent = 
+                selectedHomeCategory === "Todos" ? "Recentes perto de você" : selectedHomeCategory;
+            document.getElementById("homeFeedSubtitle").textContent = 
+                `${filtered.length} ${filtered.length === 1 ? "oferta" : "ofertas"} em ${currentCity === "Todas" ? "Todo o Brasil" : currentCity}`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = "";
+                empty.classList.remove("hidden");
+                lucide.createIcons();
+                return;
+            }
+
+            empty.classList.add("hidden");
+            grid.innerHTML = filtered.map(ad => createMobileAdCard(ad)).join("");
+            lucide.createIcons();
+        }
+
+        function createMobileAdCard(ad) {
+            const isFav = favorites.includes(ad.id);
+            return `
+                <article 
+                    onclick="openProductDetail(${ad.id})"
+                    class="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-2xs active:scale-[0.98] transition flex flex-col cursor-pointer"
+                >
+                    <div class="relative aspect-square bg-gray-100 overflow-hidden">
+                        <img 
+                            src="${ad.image}" 
+                            alt="${ad.title}" 
+                            onerror="this.onerror=null; this.src='https://placehold.co/400x400/6E0AD6/FFFFFF?text=VendeJa'"
+                            class="w-full h-full object-cover"
+                        >
+                        ${ad.easyDelivery ? `
+                            <span class="absolute bottom-2 left-2 bg-[#00A859] text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow">
+                                Entrega Fácil
+                            </span>
+                        ` : ""}
+                        <button 
+                            onclick="event.stopPropagation(); toggleFavorite(${ad.id})"
+                            class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center active:scale-90 transition"
+                        >
+                            <i data-lucide="heart" class="w-4 h-4 ${isFav ? "fill-red-500 text-red-500" : "text-gray-500"}"></i>
+                        </button>
+                    </div>
+
+                    <div class="p-2.5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <p class="text-sm font-black text-gray-900">${formatPrice(ad.price)}</p>
+                            <h4 class="text-xs font-medium text-gray-700 line-clamp-2 mt-0.5 leading-snug">${ad.title}</h4>
+                        </div>
+                        <div class="mt-2 pt-1.5 border-t border-gray-100 flex items-center justify-between text-[10px] text-gray-400">
+                            <span class="truncate max-w-[65%]">${ad.city.split(" - ")[0]}</span>
+                            <span class="shrink-0">${ad.date.split(",")[0]}</span>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        // ==================== ABA BUSCAR ====================
+        function clearSearchInput() {
+            document.getElementById("searchTabInput").value = "";
+            renderSearchResults();
+        }
+
+        function toggleSearchOnlyLocal() {
+            searchOnlyLocal = !searchOnlyLocal;
+            const btn = document.getElementById("searchLocalToggle");
+            if (searchOnlyLocal) {
+                btn.classList.remove("bg-gray-100", "text-gray-700", "border-gray-200");
+                btn.classList.add("bg-[#6E0AD6]", "text-white", "border-[#6E0AD6]");
+            } else {
+                btn.classList.add("bg-gray-100", "text-gray-700", "border-gray-200");
+                btn.classList.remove("bg-[#6E0AD6]", "text-white", "border-[#6E0AD6]");
+            }
+            renderSearchResults();
+        }
+
+        function renderSearchResults() {
+            const q = document.getElementById("searchTabInput").value.trim().toLowerCase();
+            const cat = document.getElementById("searchCategoryFilter").value;
+            const sort = document.getElementById("searchSortFilter").value;
+
+            document.getElementById("searchClearBtn").classList.toggle("hidden", q.length === 0);
+
+            let results = ads.filter(ad => {
+                const matchText = !q || ad.title.toLowerCase().includes(q) || ad.description.toLowerCase().includes(q);
+                const matchCat = cat === "Todos" || ad.category === cat;
+                const matchLocal = !searchOnlyLocal || currentCity === "Todas" || ad.city === currentCity;
+                return matchText && matchCat && matchLocal;
+            });
+
+            if (sort === "price-asc") results.sort((a, b) => a.price - b.price);
+            else if (sort === "price-desc") results.sort((a, b) => b.price - a.price);
+            else results.sort((a, b) => b.timestamp - a.timestamp);
+
+            document.getElementById("searchResultsCounter").textContent = `${results.length} resultados encontrados`;
+            const grid = document.getElementById("searchResultsGrid");
+            const empty = document.getElementById("searchEmptyState");
+
+            if (results.length === 0) {
+                grid.innerHTML = "";
+                empty.classList.remove("hidden");
+            } else {
+                empty.classList.add("hidden");
+                grid.innerHTML = results.map(ad => createMobileAdCard(ad)).join("");
+            }
+            lucide.createIcons();
+        }
+
+        // ==================== FAVORITOS ====================
+        function toggleFavorite(adId) {
+            const idx = favorites.indexOf(adId);
+            if (idx === -1) {
+                favorites.push(adId);
+                showToast("Salvo nos favoritos!");
+            } else {
+                favorites.splice(idx, 1);
+                showToast("Removido dos favoritos");
+            }
+            saveFavorites();
+            updateAllBadges();
+
+            // Atualizar view ativa
+            if (!document.getElementById("view-home").classList.contains("hidden")) renderHomeFeed();
+            if (!document.getElementById("view-search").classList.contains("hidden")) renderSearchResults();
+            if (!document.getElementById("view-profile").classList.contains("hidden")) renderProfileView();
+            if (currentDetailAdId === adId) updateDetailFavoriteIcon(adId);
+        }
+
+        function updateAllBadges() {
+            const count = favorites.length;
+            const headerBadge = document.getElementById("headerFavCount");
+            if (count > 0) {
+                headerBadge.textContent = count;
+                headerBadge.classList.remove("hidden");
+            } else {
+                headerBadge.classList.add("hidden");
+            }
+            document.getElementById("profFavCount").textContent = count;
+            document.getElementById("profMyAdsCount").textContent = ads.filter(a => a.isMine).length;
+        }
+
+        // ==================== TELA DE DETALHES DO PRODUTO ====================
+        function openProductDetail(adId) {
+            const ad = ads.find(a => a.id === adId);
+            if (!ad) return;
+
+            currentDetailAdId = adId;
+
+            document.getElementById("detailHeaderCat").textContent = ad.category;
+            document.getElementById("detailImage").src = ad.image;
+            document.getElementById("detailPrice").textContent = formatPrice(ad.price);
+            document.getElementById("detailTitle").textContent = ad.title;
+            document.getElementById("detailDate").textContent = `Publicado ${ad.date}`;
+            document.getElementById("detailDescription").textContent = ad.description;
+            document.getElementById("detailLocation").textContent = ad.city;
+            document.getElementById("detailSellerName").textContent = ad.seller.name;
+            document.getElementById("detailSellerAvatar").textContent = getInitials(ad.seller.name);
+            document.getElementById("detailSellerInfo").textContent = `Na VendeJá desde ${ad.seller.since}`;
+            document.getElementById("detailSellerRating").textContent = ad.seller.rating;
+
+            document.getElementById("detailBadge").classList.toggle("hidden", !ad.easyDelivery);
+
+            // Gerar chips de oferta rápida (-5%, -10%, -15%)
+            const offers = [0.95, 0.90, 0.85].map(factor => Math.round(ad.price * factor));
+            document.getElementById("quickOfferChips").innerHTML = offers.map(val => `
+                <button 
+                    onclick="sendQuickOffer(${val})"
+                    class="bg-white border border-purple-200 text-[#6E0AD6] font-bold text-xs px-3 py-1.5 rounded-xl whitespace-nowrap active:bg-[#6E0AD6] active:text-white transition shadow-2xs"
+                >
+                    Ofertar ${formatPrice(val)}
+                </button>
+            `).join("");
+
+            updateDetailFavoriteIcon(adId);
+            document.getElementById("productDetailScreen").classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        function closeProductDetail() {
+            document.getElementById("productDetailScreen").classList.add("hidden");
+            currentDetailAdId = null;
+        }
+
+        function toggleDetailFavorite() {
+            if (currentDetailAdId) toggleFavorite(currentDetailAdId);
+        }
+
+        function updateDetailFavoriteIcon(adId) {
+            const isFav = favorites.includes(adId);
+            document.getElementById("detailFavBtn").innerHTML = `
+                <i data-lucide="heart" class="w-5 h-5 ${isFav ? "fill-red-500 text-red-500" : ""}"></i>
+            `;
+            lucide.createIcons();
+        }
+
+        function showSellerPhoneToast() {
+            const ad = ads.find(a => a.id === currentDetailAdId);
+            if (ad) showToast(`Telefone: ${ad.seller.phone}`);
+        }
+
+        // ==================== PUBLICAR ANÚNCIO (FILEREADER + LOCALSTORAGE) ====================
+        function handleMobileImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                selectedPublishPhoto = e.target.result;
+                const preview = document.getElementById("publishPhotoPreview");
+                preview.src = selectedPublishPhoto;
+                preview.classList.remove("hidden");
+                document.getElementById("publishPhotoPlaceholder").classList.add("hidden");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function useSamplePhoto(url) {
+            selectedPublishPhoto = url;
+            const preview = document.getElementById("publishPhotoPreview");
+            preview.src = url;
+            preview.classList.remove("hidden");
+            document.getElementById("publishPhotoPlaceholder").classList.add("hidden");
+        }
+
+        function handlePublishSubmit(event) {
+            event.preventDefault();
+
+            const title = document.getElementById("pubTitle").value.trim();
+            const category = document.getElementById("pubCategory").value;
+            const price = parseFloat(document.getElementById("pubPrice").value);
+            const city = document.getElementById("pubCity").value;
+            const description = document.getElementById("pubDescription").value.trim();
+
+            if (!title || isNaN(price) || price <= 0) {
+                showToast("Preencha título e preço válidos");
+                return;
+            }
+
+            const finalImage = selectedPublishPhoto || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80";
+
+            const newAd = {
+                id: Date.now(),
+                title,
+                price,
+                category,
+                city,
+                date: `Hoje, ${nowTime()}`,
+                timestamp: Date.now(),
+                image: finalImage,
+                easyDelivery: true,
+                isMine: true,
+                description,
+                seller: {
+                    name: "Você (Anunciante)",
+                    since: "2024",
+                    rating: "5.0",
+                    phone: "(93) 99999-0000"
+                }
+            };
+
+            ads.unshift(newAd);
+            saveAds();
+            updateAllBadges();
+
+            // Resetar formulário
+            document.getElementById("mobilePublishForm").reset();
+            selectedPublishPhoto = "";
+            document.getElementById("publishPhotoPreview").classList.add("hidden");
+            document.getElementById("publishPhotoPlaceholder").classList.remove("hidden");
+
+            // Selecionar a cidade do anúncio publicado e ir para Início
+            document.getElementById("citySelector").value = city;
+            currentCity = city;
+            switchTab("home");
+            showToast("Anúncio publicado com sucesso!");
+        }
+
+        // ==================== CHAT INTERATIVO ====================
+        function ensureChatThread(ad) {
+            if (!chatThreads[ad.id]) {
+                chatThreads[ad.id] = {
+                    ad: ad,
+                    messages: [
+                        {
+                            sender: "seller",
+                            text: `Olá! Tudo bem? Vi seu interesse no anúncio "${ad.title}". Posso ajudar?`,
+                            time: nowTime()
+                        }
+                    ]
+                };
+            }
+            document.getElementById("navChatBadge").classList.remove("hidden");
+        }
+
+        function openActiveChatFromDetail() {
+            const ad = ads.find(a => a.id === currentDetailAdId);
+            if (!ad) return;
+            closeProductDetail();
+            ensureChatThread(ad);
+            openChatRoom(ad.id);
+        }
+
+        function sendQuickOffer(offerValue) {
+            const ad = ads.find(a => a.id === currentDetailAdId);
+            if (!ad) return;
+            closeProductDetail();
+            ensureChatThread(ad);
+            openChatRoom(ad.id);
+            sendChatQuickText(`Olá! Aceita uma oferta de ${formatPrice(offerValue)} para fecharmos hoje?`);
+        }
+
+        function openChatRoom(adId) {
+            activeChatId = adId;
+            const thread = chatThreads[adId];
+            if (!thread) return;
+
+            document.getElementById("chatRoomSeller").textContent = thread.ad.seller.name;
+            document.getElementById("chatRoomAvatar").textContent = getInitials(thread.ad.seller.name);
+            document.getElementById("chatRoomProdImg").src = thread.ad.image;
+            document.getElementById("chatRoomProdTitle").textContent = thread.ad.title;
+            document.getElementById("chatRoomProdPrice").textContent = formatPrice(thread.ad.price);
+
+            renderChatRoomMessages();
+            document.getElementById("activeChatScreen").classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        function closeActiveChat() {
+            document.getElementById("activeChatScreen").classList.add("hidden");
+            activeChatId = null;
+            renderChatThreadsList();
+        }
+
+        function renderChatRoomMessages() {
+            const container = document.getElementById("chatRoomMessages");
+            const thread = chatThreads[activeChatId];
+            if (!thread) return;
+
+            container.innerHTML = thread.messages.map(m => {
+                const isUser = m.sender === "user";
+                return `
+                    <div class="flex flex-col ${isUser ? "items-end" : "items-start"}">
+                        <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm shadow-2xs ${
+                            isUser 
+                            ? "bg-[#6E0AD6] text-white rounded-br-xs" 
+                            : "bg-white text-gray-800 border border-gray-200 rounded-bl-xs"
+                        }">
+                            <p class="leading-relaxed">${m.text}</p>
+                        </div>
+                        <span class="text-[10px] text-gray-400 mt-1 px-1">${m.time}</span>
+                    </div>
+                `;
+            }).join("");
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendChatQuickText(text) {
+            document.getElementById("chatRoomInput").value = text;
+            submitChatMessage(new Event("submit"));
+        }
+
+        function submitChatMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById("chatRoomInput");
+            const text = input.value.trim();
+            if (!text || !activeChatId) return;
+
+            const thread = chatThreads[activeChatId];
+            thread.messages.push({ sender: "user", text, time: nowTime() });
+            input.value = "";
+            renderChatRoomMessages();
+
+            // Resposta automática do vendedor
+            document.getElementById("chatRoomStatus").textContent = "Digitando...";
+            setTimeout(() => {
+                const reply = getAutoSellerReply(text, thread.ad);
+                thread.messages.push({ sender: "seller", text: reply, time: nowTime() });
+                document.getElementById("chatRoomStatus").textContent = "Online agora";
+                renderChatRoomMessages();
+            }, 950);
+        }
+
+        function getAutoSellerReply(msg, ad) {
+            const lower = msg.toLowerCase();
+            if (lower.includes("oferta") || lower.includes("pix") || lower.includes("menor")) {
+                const minVal = Math.round(ad.price * 0.92);
+                return `Consigo fazer por ${formatPrice(minVal)} no PIX à vista para fechar agora! O que acha?`;
+            }
+            if (lower.includes("disponível") || lower.includes("disponivel")) {
+                return `Sim, ainda está disponível! Podemos combinar hoje mesmo.`;
+            }
+            if (lower.includes("onde") || lower.includes("retirar")) {
+                return `Estou em ${ad.city}. Podemos nos encontrar no shopping ou local público movimentado.`;
+            }
+            return `Perfeito! O produto está impecável. Se quiser, podemos agendar para você ver pessoalmente.`;
+        }
+
+        function renderChatThreadsList() {
+            const list = document.getElementById("chatConversationsList");
+            const keys = Object.keys(chatThreads);
+
+            if (keys.length === 0) {
+                list.innerHTML = `
+                    <div class="p-10 text-center text-gray-400 mt-10">
+                        <div class="w-14 h-14 rounded-full bg-purple-50 text-[#6E0AD6] flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="message-circle" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-sm font-bold text-gray-700">Nenhuma conversa ainda</p>
+                        <p class="text-xs text-gray-500 mt-1">Toque em qualquer anúncio e clique em "Chat com Vendedor".</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            list.innerHTML = keys.map(k => {
+                const t = chatThreads[k];
+                const lastMsg = t.messages[t.messages.length - 1];
+                return `
+                    <button 
+                        onclick="openChatRoom(${t.ad.id})"
+                        class="w-full px-4 py-3.5 flex items-center gap-3 active:bg-gray-50 text-left transition"
+                    >
+                        <img src="${t.ad.image}" class="w-12 h-12 rounded-xl object-cover bg-gray-100 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-gray-900 truncate">${t.ad.seller.name}</span>
+                                <span class="text-[10px] text-gray-400">${lastMsg.time}</span>
+                            </div>
+                            <p class="text-[11px] font-semibold text-[#6E0AD6] truncate">${t.ad.title}</p>
+                            <p class="text-xs text-gray-500 truncate mt-0.5">${lastMsg.text}</p>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+            lucide.createIcons();
+        }
+
+        // ==================== ABA PERFIL ====================
+        function switchProfileSubTab(sub) {
+            profileSubTab = sub;
+            const btnFav = document.getElementById("profTabFav");
+            const btnMy = document.getElementById("profTabMyAds");
+
+            if (sub === "favorites") {
+                btnFav.className = "py-2 rounded-xl text-xs font-bold bg-white text-[#6E0AD6] shadow transition";
+                btnMy.className = "py-2 rounded-xl text-xs font-bold text-white/90 transition";
+            } else {
+                btnMy.className = "py-2 rounded-xl text-xs font-bold bg-white text-[#6E0AD6] shadow transition";
+                btnFav.className = "py-2 rounded-xl text-xs font-bold text-white/90 transition";
+            }
+            renderProfileView();
+        }
+
+        function renderProfileView() {
+            updateAllBadges();
+            const grid = document.getElementById("profileGrid");
+            const empty = document.getElementById("profileEmptyState");
+            const emptyText = document.getElementById("profileEmptyText");
+
+            let items = [];
+            if (profileSubTab === "favorites") {
+                items = ads.filter(a => favorites.includes(a.id));
+                emptyText.textContent = "Você ainda não favoritou nenhum anúncio";
+            } else {
+                items = ads.filter(a => a.isMine);
+                emptyText.textContent = "Você ainda não publicou nenhum anúncio";
+            }
+
+            if (items.length === 0) {
+                grid.innerHTML = "";
+                empty.classList.remove("hidden");
+            } else {
+                empty.classList.add("hidden");
+                grid.innerHTML = items.map(ad => createMobileAdCard(ad)).join("");
+            }
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
+```
